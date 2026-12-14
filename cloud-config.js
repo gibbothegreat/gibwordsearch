@@ -1,3 +1,2 @@
-// Fill in ONLY the project URL and public publishable (or legacy anon) key.
-// Never commit a service_role key, secret key, database password or personal token.
-window.GIB_CLOUD_CONFIG={url:"",publishableKey:""};
+// Public browser configuration. Never include a secret or service-role key.
+window.GIB_CLOUD_CONFIG={"url":"https://ypawjwyhvcabiawpuyjq.supabase.co","publishableKey":"sb_publishable_TVEm-hjvo94_jHlrxJ4a2Q_brMlSJkJ"};
