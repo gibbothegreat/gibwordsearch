@@ -48,6 +48,14 @@ declare
 begin
   if uid is null then raise exception 'Authentication required'; end if;
   if confirmation is distinct from 'DELETE MY ACCOUNT' then raise exception 'Explicit confirmation required'; end if;
+  -- Require a recent password authentication, not merely a refreshed access token.
+  if not exists (
+    select 1
+    from pg_catalog.jsonb_array_elements(coalesce(auth.jwt()->'amr','[]'::jsonb)) as m(entry)
+    where entry->>'method' = 'password'
+      and (entry->>'timestamp')::numeric between extract(epoch from pg_catalog.now()) - 120
+                                            and extract(epoch from pg_catalog.now()) + 5
+  ) then raise exception 'Sign in with your password again before deleting your account'; end if;
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(uid::text,0));
   delete from auth.users where id=uid;
   get diagnostics affected = row_count;
