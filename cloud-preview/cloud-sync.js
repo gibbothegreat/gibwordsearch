@@ -16,6 +16,14 @@ function persist(){if(!account)return true;let ok=store(PREFIX+account.id,state)
 const copy=v=>JSON.parse(JSON.stringify(v));const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function read(k){return allowed(k)&&Object.hasOwn(state,k)?copy(state[k].value):null}
 function mergeValue(k,local,remote){
+  if(local?.edition350||remote?.edition350){
+    const {edition350:a,...left}=local||{}, {edition350:b,...right}=remote||{};
+    const base=equal(left,right)?left:mergeValue(k,left,right);
+    const revised=!a?b:!b?a:mergeValue(k,a,b);
+    if(!base||!revised)return undefined;
+    const times=[a?.best,b?.best].filter(Number.isFinite);
+    return {...base,edition350:{...revised,best:times.length?Math.min(...times):null}};
+  }
   if(k.endsWith('.best')&&typeof local==='number'&&typeof remote==='number')return Math.min(local,remote);
   if(k==='gibwordsearch.dailyDone'&&local&&remote)return {...remote,...local};
   if(/^gibwordsearch\.v1\.\d+\.(normal|challenge)$/.test(k)&&local&&remote&&(local.runId||'legacy')===(remote.runId||'legacy')){
@@ -23,7 +31,9 @@ function mergeValue(k,local,remote){
   }
   return undefined;
 }
-function sameProgress(k,a,b){if(!/^gibwordsearch\.v1\.\d+\.(normal|challenge)$/.test(k)||!a||!b)return false;const af=Object.keys(a.found||{}).sort(),bf=Object.keys(b.found||{}).sort();return (a.runId||'legacy')===(b.runId||'legacy')&&equal(af,bf)&&(a.hints||0)===(b.hints||0)&&!!a.started===!!b.started}
+function sameProgress(k,a,b){
+  if(a?.edition350||b?.edition350)return !!a?.edition350&&!!b?.edition350&&a.edition350.best===b.edition350.best&&sameProgress(k,a.edition350,b.edition350);
+  if(!/^gibwordsearch\.v1\.\d+\.(normal|challenge)$/.test(k)||!a||!b)return false;const af=Object.keys(a.found||{}).sort(),bf=Object.keys(b.found||{}).sort();return (a.runId||'legacy')===(b.runId||'legacy')&&equal(af,bf)&&(a.hints||0)===(b.hints||0)&&!!a.started===!!b.started}
 function write(k,v){if(!account||!allowed(k))return;const old=state[k];if(old&&equal(old.value,v))return;state[k]={value:copy(v),rev:old?.rev||0,dirty:true,seq:(old?.seq||0)+1};persist();if(!old||!sameProgress(k,old.value,v))queueSync()}
 let queued=null;
 function queueSync(){if(!verified||!navigator.onLine)return;if(queued)clearTimeout(queued);queued=setTimeout(()=>{queued=null;sync()},800)}
